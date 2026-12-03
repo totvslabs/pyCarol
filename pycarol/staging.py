@@ -69,7 +69,7 @@ class Staging:
         Returns:
             str: The batch ID (use for tracking; summary is sent in end_batch()).
         """
-        batch_id = f"{self.carol._current_env()['mdmId']}-pycarol-{int(time.time())}"
+        batch_id = f"{self.carol._current_env()['mdmId']}-pycarol-{time.time_ns()}"
         self._current_batch = _BatchState(batch_id)
         return batch_id
 
@@ -84,6 +84,7 @@ class Staging:
         if self._current_batch is None:
             raise RuntimeError('No active batch. Call start_batch() first or let send_data() manage it.')
         batch = self._current_batch
+        self._current_batch = None
         payload = {
             'totalRecords': batch.total_records,
             'totalRequests': batch.total_requests,
@@ -94,8 +95,8 @@ class Staging:
             f'v3/staging/batch/{batch.batch_id}/summary',
             method='POST',
             data=payload,
+            status_forcelist=(500, 502, 503, 504, 524),
         )
-        self._current_batch = None
         return resp
 
     def send_data(self, staging_name, data=None, connector_name=None, connector_id=None, step_size=500,
